@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+*.md
+.env
+.env.*
+!.env.example
+docker-compose.dev.yml
+.agents
+.claude
+.windsurf
+coverage
+npm-debug.log*
+.tsbuildinfo
+src/generated

@@ -1,0 +1,686 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ──────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  COMPANY_ADMIN
+  MANAGER
+  TRAINER
+  EMPLOYEE
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum CourseStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum EnrollmentStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  OVERDUE
+}
+
+enum LessonType {
+  VIDEO
+  TEXT
+  PDF
+  DOCUMENT
+  EXTERNAL_LINK
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum TriggerType {
+  EMPLOYEE_CREATED
+  EMPLOYEE_ACTIVATED
+  EMPLOYEE_DEPARTMENT_CHANGED
+  EMPLOYEE_ROLE_CHANGED
+  COURSE_ASSIGNED
+  COURSE_STARTED
+  COURSE_COMPLETED
+  COURSE_FAILED
+  QUIZ_PASSED
+  QUIZ_FAILED
+  LEARNING_PATH_COMPLETED
+  COURSE_DEADLINE_APPROACHING
+  COURSE_OVERDUE
+  CERTIFICATE_ISSUED
+  CERTIFICATE_EXPIRING
+  CERTIFICATE_EXPIRED
+  SCHEDULED
+}
+
+enum ActionType {
+  ASSIGN_COURSE
+  ASSIGN_LEARNING_PATH
+  UNASSIGN_COURSE
+  SEND_EMAIL
+  SEND_NOTIFICATION
+  NOTIFY_MANAGER
+  NOTIFY_HR
+  GENERATE_CERTIFICATE
+  UNLOCK_NEXT_COURSE
+  SET_DUE_DATE
+  CHANGE_TRAINING_STATUS
+  ESCALATE_OVERDUE
+  ASSIGN_REFRESHER
+}
+
+enum NotificationType {
+  COURSE_ASSIGNED
+  COURSE_REMINDER
+  COURSE_OVERDUE
+  QUIZ_PASSED
+  QUIZ_FAILED
+  CERTIFICATE_ISSUED
+  CERTIFICATE_EXPIRING
+  LEARNING_PATH_COMPLETED
+  MANAGER_ESCALATION
+  WELCOME
+  GENERAL
+}
+
+enum LogicGate {
+  AND
+  OR
+}
+
+enum AutomationRunStatus {
+  SUCCESS
+  FAILURE
+}
+
+// ─── Multi-Tenant Core ──────────────────────────────
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  logo      String?
+  address   String?
+  timezone  String   @default("Europe/London")
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users          User[]
+  departments    Department[]
+  locations      Location[]
+  courses        Course[]
+  courseCategories CourseCategory[]
+  learningPaths  LearningPath[]
+  automations    Automation[]
+  notifications  Notification[]
+  emailTemplates EmailTemplate[]
+  certificates   Certificate[]
+  auditLogs      AuditLog[]
+
+  @@map("companies")
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  users   User[]
+
+  @@map("locations")
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  teams   Team[]
+  users   User[]
+
+  @@unique([companyId, name])
+  @@map("departments")
+}
+
+model Team {
+  id           String   @id @default(cuid())
+  departmentId String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  users      User[]
+
+  @@unique([departmentId, name])
+  @@map("teams")
+}
+
+// ─── Users & Auth ───────────────────────────────────
+
+model User {
+  id                  String           @id @default(cuid())
+  companyId           String
+  email               String           @unique
+  passwordHash        String
+  firstName           String
+  lastName            String
+  phone               String?
+  avatar              String?
+  jobTitle            String?
+  employeeId          String?
+  employmentStartDate DateTime?
+  employmentStatus    EmploymentStatus @default(ACTIVE)
+  role                Role             @default(EMPLOYEE)
+  lastLoginAt         DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+
+  departmentId String?
+  teamId       String?
+  locationId   String?
+  managerId    String?
+
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  team       Team?       @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  location   Location?   @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  manager    User?       @relation("ManagerReports", fields: [managerId], references: [id], onDelete: SetNull)
+  reports    User[]      @relation("ManagerReports")
+
+  enrollments            CourseEnrollment[]
+  lessonProgresses       LessonProgress[]
+  quizAttempts           QuizAttempt[]
+  certificates           Certificate[]
+  notifications          Notification[]
+  learningPathEnrollments LearningPathEnrollment[]
+  auditLogs              AuditLog[]        @relation("AuditActor")
+  instructorCourses      Course[]          @relation("CourseInstructor")
+  createdAutomations     Automation[]      @relation("AutomationCreator")
+  automationRuns         AutomationRun[]
+  assignedEnrollments    CourseEnrollment[] @relation("AssignedBy")
+
+  @@index([companyId])
+  @@index([companyId, departmentId])
+  @@index([companyId, employmentStatus])
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("password_reset_tokens")
+}
+
+// ─── Course System ──────────────────────────────────
+
+model CourseCategory {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  slug      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  courses Course[]
+
+  @@unique([companyId, slug])
+  @@map("course_categories")
+}
+
+model Course {
+  id                 String       @id @default(cuid())
+  companyId          String
+  title              String
+  description        String?
+  thumbnail          String?
+  categoryId         String?
+  instructorId       String?
+  estimatedDuration  Int?         // in minutes
+  difficulty         Difficulty   @default(BEGINNER)
+  mandatory          Boolean      @default(false)
+  status             CourseStatus @default(DRAFT)
+  certificateEnabled Boolean      @default(false)
+  passPercentage     Int          @default(70)
+  dueInDays          Int?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  company    Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  category   CourseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  instructor User?          @relation("CourseInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+
+  modules             CourseModule[]
+  enrollments         CourseEnrollment[]
+  certificates        Certificate[]
+  learningPathCourses LearningPathCourse[]
+  quizzes             Quiz[]
+
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([status])
+  @@map("courses")
+}
+
+model CourseModule {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([courseId])
+  @@map("course_modules")
+}
+
+model Lesson {
+  id        String     @id @default(cuid())
+  moduleId  String
+  title     String
+  type      LessonType @default(TEXT)
+  content   Json       @default("{}")  // flexible content storage
+  duration  Int?       // in minutes
+  order     Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  module    CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progresses LessonProgress[]
+
+  @@index([moduleId])
+  @@map("lessons")
+}
+
+// ─── Enrollment & Progress ──────────────────────────
+
+model CourseEnrollment {
+  id          String           @id @default(cuid())
+  userId      String
+  courseId     String
+  status      EnrollmentStatus @default(NOT_STARTED)
+  progress    Int              @default(0) // 0-100
+  assignedAt  DateTime         @default(now())
+  dueDate     DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  assignedById String?
+
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignedBy User?  @relation("AssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([status])
+  @@index([status, dueDate])
+  @@index([dueDate])
+  @@map("course_enrollments")
+}
+
+model LessonProgress {
+  id            String    @id @default(cuid())
+  userId        String
+  lessonId      String
+  completed     Boolean   @default(false)
+  watchProgress Int       @default(0) // percentage for videos
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@map("lesson_progress")
+}
+
+// ─── Learning Paths ─────────────────────────────────
+
+model LearningPath {
+  id          String   @id @default(cuid())
+  companyId   String
+  title       String
+  description String?
+  thumbnail   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company     Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  courses     LearningPathCourse[]
+  enrollments LearningPathEnrollment[]
+
+  @@index([companyId])
+  @@map("learning_paths")
+}
+
+model LearningPathCourse {
+  id             String  @id @default(cuid())
+  learningPathId String
+  courseId        String
+  order          Int     @default(0)
+  required       Boolean @default(true)
+
+  learningPath LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([learningPathId, courseId])
+  @@map("learning_path_courses")
+}
+
+model LearningPathEnrollment {
+  id             String           @id @default(cuid())
+  userId         String
+  learningPathId String
+  status         EnrollmentStatus @default(NOT_STARTED)
+  progress       Int              @default(0)
+  assignedAt     DateTime         @default(now())
+  completedAt    DateTime?
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningPath LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, learningPathId])
+  @@map("learning_path_enrollments")
+}
+
+// ─── Quiz Engine ────────────────────────────────────
+
+model Quiz {
+  id                String  @id @default(cuid())
+  courseId           String
+  lessonId           String?
+  title              String
+  passPercentage     Int     @default(70)
+  timeLimit          Int?    // in minutes
+  maxAttempts        Int     @default(3)
+  randomizeQuestions Boolean @default(false)
+  randomizeAnswers   Boolean @default(false)
+  showFeedback       Boolean @default(true)
+  showExplanation    Boolean @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  QuizAttempt[]
+
+  @@index([courseId])
+  @@map("quizzes")
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  quizId      String
+  type        QuestionType @default(SINGLE_CHOICE)
+  text        String
+  explanation String?
+  points      Int          @default(1)
+  order       Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  quiz    Quiz                @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options AnswerOption[]
+  answers QuizAttemptAnswer[]
+
+  @@index([quizId])
+  @@map("questions")
+}
+
+model AnswerOption {
+  id         String  @id @default(cuid())
+  questionId String
+  text       String
+  isCorrect  Boolean @default(false)
+  order      Int     @default(0)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("answer_options")
+}
+
+model QuizAttempt {
+  id          String    @id @default(cuid())
+  userId      String
+  quizId      String
+  score       Int       @default(0) // percentage
+  passed      Boolean   @default(false)
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  timeSpent   Int?      // in seconds
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz    Quiz                @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers QuizAttemptAnswer[]
+
+  @@index([userId])
+  @@index([quizId])
+  @@map("quiz_attempts")
+}
+
+model QuizAttemptAnswer {
+  id              String  @id @default(cuid())
+  attemptId       String
+  questionId      String
+  selectedOptions Json    @default("[]") // array of option IDs
+  textAnswer      String?
+  isCorrect       Boolean @default(false)
+  points          Int     @default(0)
+
+  attempt  QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@map("quiz_attempt_answers")
+}
+
+// ─── Certificates ───────────────────────────────────
+
+model Certificate {
+  id                String    @id @default(cuid())
+  userId            String
+  courseId           String
+  companyId         String
+  certificateNumber String    @unique
+  verificationCode  String    @unique @default(cuid())
+  issuedAt          DateTime  @default(now())
+  expiresAt         DateTime?
+  revokedAt         DateTime?
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyId])
+  @@map("certificates")
+}
+
+// ─── Automation Engine ──────────────────────────────
+
+model Automation {
+  id           String      @id @default(cuid())
+  companyId    String
+  name         String
+  description  String?
+  triggerType  TriggerType
+  triggerConfig Json       @default("{}")
+  enabled      Boolean     @default(true)
+  lastExecutedAt DateTime?
+  successCount Int         @default(0)
+  failureCount Int         @default(0)
+  createdById  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  company    Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy  User?                 @relation("AutomationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  conditions AutomationCondition[]
+  actions    AutomationAction[]
+  runs       AutomationRun[]
+
+  @@index([companyId])
+  @@index([triggerType])
+  @@map("automations")
+}
+
+model AutomationCondition {
+  id           String    @id @default(cuid())
+  automationId String
+  field        String    // e.g. "department", "jobTitle", "employmentStatus"
+  operator     String    // e.g. "equals", "contains", "not_equals", "greater_than"
+  value        String
+  logicGate    LogicGate @default(AND)
+  order        Int       @default(0)
+
+  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@index([automationId])
+  @@map("automation_conditions")
+}
+
+model AutomationAction {
+  id           String     @id @default(cuid())
+  automationId String
+  actionType   ActionType
+  config       Json       @default("{}")
+  order        Int        @default(0)
+
+  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@index([automationId])
+  @@map("automation_actions")
+}
+
+model AutomationRun {
+  id                  String              @id @default(cuid())
+  automationId        String
+  triggerEvent        String
+  userId              String?
+  status              AutomationRunStatus @default(SUCCESS)
+  executedAt          DateTime            @default(now())
+  duration            Int?                // in ms
+  conditionsEvaluated Json                @default("[]")
+  actionsExecuted     Json                @default("[]")
+  errorMessage        String?
+
+  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([automationId])
+  @@index([executedAt])
+  @@map("automation_runs")
+}
+
+// ─── Notifications ──────────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  companyId String
+  type      NotificationType @default(GENERAL)
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  readAt    DateTime?
+  metadata  Json             @default("{}")
+  createdAt DateTime         @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([companyId])
+  @@map("notifications")
+}
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  companyId   String
+  templateKey String
+  subject     String
+  body        String
+  variables   Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, templateKey])
+  @@map("email_templates")
+}
+
+// ─── Audit ──────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json     @default("{}")
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  actor   User?   @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([actorId])
+  @@index([entityType])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
