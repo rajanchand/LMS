@@ -5,7 +5,7 @@ import { CertificateService } from '@/services/certificate.service';
 import { Award, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { RajanodesCertificate } from '@/components/certificate/dishhome-certificate';
+import { RajanodesCertificate } from '@/components/certificate/rajanodes-certificate';
 
 export default async function CertificateVerifyPage({
   params,

@@ -63,7 +63,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = String(credentials.email).toLowerCase().trim();
         const password = String(credentials.password);
 
-        if (!rateLimitLogin(email)) {
+        if (!(await rateLimitLogin(email))) {
           return null;
         }
 
@@ -106,7 +106,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ],
   session: {
     strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 14 * 24 * 60 * 60, // 14 days
   },
   pages: {
     signIn: '/login',

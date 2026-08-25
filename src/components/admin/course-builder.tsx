@@ -763,7 +763,7 @@ export function CourseBuilder({ course, categories = [] }: CourseBuilderProps) {
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">External Resource or Interactive Lab URL</Label>
                     <Input
-                      placeholder="https://lab.novatech.com/simulation-1"
+                      placeholder="https://lab.rajanodes.com/simulation-1"
                       value={lessonExternalUrl}
                       onChange={(e) => setLessonExternalUrl(e.target.value)}
                       className="rounded-xl text-xs"

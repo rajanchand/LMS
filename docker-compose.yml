@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: dishhome-lms-postgres
+    container_name: rajanodes-lms-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -19,11 +19,16 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: dishhome-lms-redis
+    container_name: rajanodes-lms-redis
     restart: unless-stopped
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - lms
 
@@ -31,10 +36,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: dishhome-lms-app
+    container_name: rajanodes-lms-app
     restart: unless-stopped
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "${APP_PORT:-3000}:3000"
@@ -44,11 +51,22 @@ services:
       NEXTAUTH_SECRET: ${AUTH_SECRET}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET}
-      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-DishHome Academy}
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Rajanodes Technologies}
       NEXT_PUBLIC_APP_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
-      EMAIL_FROM: ${EMAIL_FROM:-DishHome Academy <noreply@dishhome.com.np>}
+      EMAIL_FROM: ${EMAIL_FROM:-Rajanodes Technologies <noreply@rajanodes.com>}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
     networks:
       - lms
 

@@ -1,4 +1,6 @@
+import nodemailer from 'nodemailer';
 import { prisma } from '@/lib/prisma';
+import { CompanyService } from '@/services/company.service';
 
 export interface SendEmailOptions {
   companyId: string;
@@ -7,6 +9,11 @@ export interface SendEmailOptions {
   subject?: string;
   body?: string;
   variables?: Record<string, string>;
+}
+
+function getProvider(): 'console' | 'smtp' {
+  const raw = (process.env.EMAIL_PROVIDER || 'console').toLowerCase();
+  return raw === 'smtp' ? 'smtp' : 'console';
 }
 
 export class EmailService {
@@ -42,13 +49,55 @@ export class EmailService {
       body = this.renderTemplate(body, options.variables);
     }
 
-    // In local development / console provider, log formatted email to stdout
-    console.log('\n================== EMAIL SENT ==================');
-    console.log(`To: ${options.to}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Body:\n${body}`);
-    console.log('================================================\n');
+    const companySettings = await CompanyService.getSettings(options.companyId);
+    const fromName =
+      companySettings.email.fromName ||
+      process.env.EMAIL_FROM_NAME ||
+      companySettings.shortName ||
+      'LMS';
+    const fromEmail =
+      companySettings.email.fromEmail ||
+      process.env.EMAIL_FROM_ADDRESS ||
+      'noreply@localhost';
+    const from = process.env.EMAIL_FROM || `${fromName} <${fromEmail}>`;
 
-    return { success: true, to: options.to, subject };
+    const provider = getProvider();
+
+    if (provider === 'console') {
+      console.log('\n================== EMAIL (console) ==================');
+      console.log(`To: ${options.to}`);
+      console.log(`From: ${from}`);
+      console.log(`Subject: ${subject}`);
+      console.log(`Body:\n${body}`);
+      console.log('=====================================================\n');
+      return { success: true, to: options.to, subject, provider: 'console' as const };
+    }
+
+    const host = companySettings.email.smtpHost || process.env.SMTP_HOST;
+    const port = Number(companySettings.email.smtpPort || process.env.SMTP_PORT || 587);
+    const user = companySettings.email.smtpUser || process.env.SMTP_USER;
+    const pass = companySettings.email.smtpPassword || process.env.SMTP_PASSWORD;
+
+    if (!host || !user || !pass) {
+      console.error('[email] SMTP selected but host/user/password missing');
+      return { success: false, error: 'SMTP is not configured.' };
+    }
+
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+    });
+
+    await transporter.sendMail({
+      from,
+      to: options.to,
+      subject,
+      text: body,
+      html: body.replace(/\n/g, '<br/>'),
+    });
+
+    return { success: true, to: options.to, subject, provider: 'smtp' as const };
   }
 }

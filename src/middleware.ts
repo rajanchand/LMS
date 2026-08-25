@@ -10,6 +10,7 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/cron') ||
+    pathname.startsWith('/api/health') ||
     pathname.startsWith('/certificate/verify') ||
     pathname.startsWith('/favicon.ico') ||
     pathname.startsWith('/uploads')
@@ -22,7 +23,10 @@ export async function middleware(req: NextRequest) {
     secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   });
 
-  const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/forgot-password');
+  const isAuthPage =
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/forgot-password') ||
+    pathname.startsWith('/reset-password');
 
   // If user is already authenticated and visits login, redirect to dashboard
   if (isAuthPage) {
@@ -68,5 +72,6 @@ export const config = {
     '/learning-paths/:path*',
     '/login',
     '/forgot-password',
+    '/reset-password',
   ],
 };

@@ -16,6 +16,15 @@ import bcrypt from 'bcryptjs';
 
 
 async function main() {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.ALLOW_PRODUCTION_SEED !== 'true'
+  ) {
+    throw new Error(
+      'Refusing to seed in production. Set ALLOW_PRODUCTION_SEED=true to override.',
+    );
+  }
+
   console.log('🌱 Starting comprehensive database seed for Rajanodes LMS...');
 
   // Clear existing data in reverse dependency order
@@ -50,7 +59,7 @@ async function main() {
   const company = await prisma.company.create({
     data: {
       name: 'Rajanodes Technologies',
-      slug: 'novatech',
+      slug: 'rajanodes',
       timezone: 'Europe/London',
       address: '100 Innovation Way, Tech City, London, EC1V 2NX',
     },
@@ -95,7 +104,7 @@ async function main() {
   const superAdmin = await prisma.user.create({
     data: {
       companyId: company.id,
-      email: 'alex@novatech.com',
+      email: 'alex@rajanodes.com',
       passwordHash: adminPasswordHash,
       firstName: 'Alex',
       lastName: 'Thompson',
@@ -111,7 +120,7 @@ async function main() {
   const hrAdmin = await prisma.user.create({
     data: {
       companyId: company.id,
-      email: 'sarah@novatech.com',
+      email: 'sarah@rajanodes.com',
       passwordHash: adminPasswordHash,
       firstName: 'Sarah',
       lastName: 'Mitchell',
@@ -127,7 +136,7 @@ async function main() {
   const mgrIT = await prisma.user.create({
     data: {
       companyId: company.id,
-      email: 'james@novatech.com',
+      email: 'james@rajanodes.com',
       passwordHash: adminPasswordHash,
       firstName: 'James',
       lastName: 'Wilson',
@@ -142,7 +151,7 @@ async function main() {
   const mgrOps = await prisma.user.create({
     data: {
       companyId: company.id,
-      email: 'emily@novatech.com',
+      email: 'emily@rajanodes.com',
       passwordHash: adminPasswordHash,
       firstName: 'Emily',
       lastName: 'Chen',
@@ -158,7 +167,7 @@ async function main() {
   const trainer = await prisma.user.create({
     data: {
       companyId: company.id,
-      email: 'robert@novatech.com',
+      email: 'robert@rajanodes.com',
       passwordHash: adminPasswordHash,
       firstName: 'Dr. Robert',
       lastName: 'Blake',
@@ -172,16 +181,16 @@ async function main() {
 
   // 10 Employees
   const employeeData = [
-    { email: 'michael@novatech.com', first: 'Michael', last: 'Brown', title: 'Senior Software Engineer', id: 'EMP-101', deptId: deptIT.id, mgrId: mgrIT.id, locId: locLondon.id },
-    { email: 'jessica@novatech.com', first: 'Jessica', last: 'Taylor', title: 'Cyber Security Analyst', id: 'EMP-102', deptId: deptIT.id, mgrId: mgrIT.id, locId: locLondon.id },
-    { email: 'david@novatech.com', first: 'David', last: 'Lee', title: 'DevOps & Cloud Engineer', id: 'EMP-103', deptId: deptIT.id, mgrId: mgrIT.id, locId: locGlasgow.id },
-    { email: 'priya@novatech.com', first: 'Priya', last: 'Patel', title: 'HR & Culture Specialist', id: 'EMP-104', deptId: deptHR.id, mgrId: hrAdmin.id, locId: locLondon.id },
-    { email: 'chris@novatech.com', first: 'Chris', last: 'Anderson', title: 'Logistics Operations Lead', id: 'EMP-105', deptId: deptOps.id, mgrId: mgrOps.id, locId: locManchester.id },
-    { email: 'sophia@novatech.com', first: 'Sophia', last: 'Garcia', title: 'Customer Success Manager', id: 'EMP-106', deptId: deptCS.id, mgrId: mgrOps.id, locId: locLondon.id },
-    { email: 'daniel@novatech.com', first: 'Daniel', last: 'Wright', title: 'Senior Financial Analyst', id: 'EMP-107', deptId: deptFinance.id, mgrId: hrAdmin.id, locId: locLondon.id },
-    { email: 'olivia@novatech.com', first: 'Olivia', last: 'Martinez', title: 'Customer Support Lead', id: 'EMP-108', deptId: deptCS.id, mgrId: mgrOps.id, locId: locGlasgow.id },
-    { email: 'liam@novatech.com', first: 'Liam', last: 'Johnson', title: 'IT Systems Administrator', id: 'EMP-109', deptId: deptIT.id, mgrId: mgrIT.id, locId: locManchester.id },
-    { email: 'emma@novatech.com', first: 'Emma', last: 'White', title: 'QA Automation Engineer', id: 'EMP-110', deptId: deptIT.id, mgrId: mgrIT.id, locId: locLondon.id },
+    { email: 'michael@rajanodes.com', first: 'Michael', last: 'Brown', title: 'Senior Software Engineer', id: 'EMP-101', deptId: deptIT.id, mgrId: mgrIT.id, locId: locLondon.id },
+    { email: 'jessica@rajanodes.com', first: 'Jessica', last: 'Taylor', title: 'Cyber Security Analyst', id: 'EMP-102', deptId: deptIT.id, mgrId: mgrIT.id, locId: locLondon.id },
+    { email: 'david@rajanodes.com', first: 'David', last: 'Lee', title: 'DevOps & Cloud Engineer', id: 'EMP-103', deptId: deptIT.id, mgrId: mgrIT.id, locId: locGlasgow.id },
+    { email: 'priya@rajanodes.com', first: 'Priya', last: 'Patel', title: 'HR & Culture Specialist', id: 'EMP-104', deptId: deptHR.id, mgrId: hrAdmin.id, locId: locLondon.id },
+    { email: 'chris@rajanodes.com', first: 'Chris', last: 'Anderson', title: 'Logistics Operations Lead', id: 'EMP-105', deptId: deptOps.id, mgrId: mgrOps.id, locId: locManchester.id },
+    { email: 'sophia@rajanodes.com', first: 'Sophia', last: 'Garcia', title: 'Customer Success Manager', id: 'EMP-106', deptId: deptCS.id, mgrId: mgrOps.id, locId: locLondon.id },
+    { email: 'daniel@rajanodes.com', first: 'Daniel', last: 'Wright', title: 'Senior Financial Analyst', id: 'EMP-107', deptId: deptFinance.id, mgrId: hrAdmin.id, locId: locLondon.id },
+    { email: 'olivia@rajanodes.com', first: 'Olivia', last: 'Martinez', title: 'Customer Support Lead', id: 'EMP-108', deptId: deptCS.id, mgrId: mgrOps.id, locId: locGlasgow.id },
+    { email: 'liam@rajanodes.com', first: 'Liam', last: 'Johnson', title: 'IT Systems Administrator', id: 'EMP-109', deptId: deptIT.id, mgrId: mgrIT.id, locId: locManchester.id },
+    { email: 'emma@rajanodes.com', first: 'Emma', last: 'White', title: 'QA Automation Engineer', id: 'EMP-110', deptId: deptIT.id, mgrId: mgrIT.id, locId: locLondon.id },
   ];
 
   const createdEmployees = [];
@@ -587,7 +596,7 @@ async function main() {
       courseId: courseInduction.id,
       companyId: company.id,
       certificateNumber: 'CERT-2026-849201',
-      verificationCode: 'novatech-cert-849201',
+      verificationCode: 'rajanodes-cert-849201',
       issuedAt: new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000),
     },
   });

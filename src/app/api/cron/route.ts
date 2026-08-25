@@ -12,9 +12,8 @@ function extractCronSecret(req: Request): string | null {
     return headerSecret.trim();
   }
 
-  // Fallback for backwards compatibility
-  const { searchParams } = new URL(req.url);
-  return searchParams.get('secret');
+  // Query-string secrets are rejected (logging/proxy leak risk)
+  return null;
 }
 
 export async function GET(req: Request) {

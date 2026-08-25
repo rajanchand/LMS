@@ -60,7 +60,7 @@ export function CompanySettingsForm({ company }: CompanySettingsProps) {
   const [smtpPassword, setSmtpPassword] = useState('••••••••••••');
   const [smtpFromEmail, setSmtpFromEmail] = useState('noreply-academy@rajanodes.com');
   const [smtpFromName, setSmtpFromName] = useState('Rajanodes Academy');
-  const [testEmailAddress, setTestEmailAddress] = useState('alex@novatech.com');
+  const [testEmailAddress, setTestEmailAddress] = useState('alex@rajanodes.com');
 
   // SMS Gateway Integration (Nepal)
   const [smsProvider, setSmsProvider] = useState('sparrow');

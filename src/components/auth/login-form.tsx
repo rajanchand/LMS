@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { loginAction } from '@/actions/auth.actions';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,7 @@ export function LoginForm({
         style={{ background: secondaryColor }}
       >
         <Image
-          src="/images/dishhome-hero.jpg"
+          src="/images/rajanodes-hero.jpg"
           alt={companyName}
           fill
           priority
@@ -155,9 +156,17 @@ export function LoginForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-medium text-[#152033]">
-                Password
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password" className="text-sm font-medium text-[#152033]">
+                  Password
+                </Label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a97a8]" />
                 <Input
@@ -197,7 +206,7 @@ export function LoginForm({
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  ['alex@novatech.com', 'Admin123!', 'Admin'],
+                  ['alex@rajanodes.com', 'Admin123!', 'Admin'],
                   ['supervisor.cs@rajanodes.com', 'Admin123!', 'CS HOD'],
                   ['supervisor.noc@rajanodes.com', 'Admin123!', 'NOC'],
                   ['anita.cs@rajanodes.com', 'Employee123!', 'Staff'],

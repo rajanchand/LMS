@@ -6,7 +6,7 @@ async function seedRajanodesDepartments() {
   console.log('📡 Provisioning Rajanodes Technologies (Rajanodes) Departments & Supervisors...');
 
   let company = await prisma.company.findFirst({
-    where: { slug: 'novatech' },
+    where: { slug: 'rajanodes' },
   });
 
   if (!company) {

@@ -16,8 +16,14 @@ c.connect().then(() => c.end()).catch((e) => { console.error(e.message); process
   sleep 1
 done
 
-echo "[entrypoint] Applying Prisma schema (db push)..."
-npx prisma db push --skip-generate
+# Prefer migrations when present; fall back to db push for greenfield deploys
+if [ -d "./prisma/migrations" ] && [ "$(ls -A ./prisma/migrations 2>/dev/null)" ]; then
+  echo "[entrypoint] Running prisma migrate deploy..."
+  npx prisma migrate deploy
+else
+  echo "[entrypoint] No migrations found — applying schema with db push..."
+  npx prisma db push --skip-generate
+fi
 
 echo "[entrypoint] Starting app..."
 exec "$@"
